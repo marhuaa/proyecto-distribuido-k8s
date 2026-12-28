@@ -1,0 +1,431 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla,es-nodecimaldot,es-noquoting]{babel}
+\usepackage[a4paper,top=1.45cm,bottom=1.45cm,left=1.55cm,right=1.55cm,headheight=13pt]{geometry}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{babel,positioning,arrows.meta,fit,backgrounds,calc}
+\usepackage[hidelinks,colorlinks=true,linkcolor=navy,urlcolor=navy,citecolor=navy]{hyperref}
+
+\graphicspath{{benchmarks/}{../benchmarks/}{./}}
+
+% Paleta sobria académica
+\definecolor{navy}{RGB}{23,54,93}
+\definecolor{accent}{RGB}{37,99,235}
+\definecolor{okgreen}{RGB}{22,128,61}
+\definecolor{warnamber}{RGB}{180,83,9}
+\definecolor{errred}{RGB}{185,28,28}
+\definecolor{softgray}{RGB}{245,247,250}
+\definecolor{bordergray}{RGB}{180,190,204}
+\definecolor{codebg}{RGB}{248,249,251}
+
+% Formato compacto de títulos
+\titleformat{\section}{\large\bfseries\color{navy}}{\thesection.}{0.5em}{}[\vspace{-0.3em}\textcolor{navy}{\titlerule[0.6pt]}]
+\titleformat{\subsection}{\normalsize\bfseries\color{navy}}{\thesubsection.}{0.4em}{}
+\titlespacing*{\section}{0pt}{8pt}{4pt}
+\titlespacing*{\subsection}{0pt}{6pt}{2.5pt}
+
+% Listas compactas
+\setlist[itemize]{noitemsep,topsep=2pt,leftmargin=1.25em}
+\setlist[enumerate]{noitemsep,topsep=2pt,leftmargin=1.35em}
+
+% Encabezado y pie de página
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\textcolor{gray}{Aplicación Distribuida Master--Worker en Docker y Kubernetes}}
+\fancyhead[R]{\footnotesize\textcolor{gray}{UNAP -- Ingeniería de Sistemas}}
+\fancyfoot[C]{\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+% Captions compactos
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+
+% Estilo de código YAML/Dockerfile (solo ASCII para compatibilidad pdflatex)
+\lstdefinestyle{compactcode}{
+  basicstyle=\ttfamily\scriptsize,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{bordergray},
+  aboveskip=3pt,
+  belowskip=3pt,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+  breaklines=true,
+  columns=fullflexible
+}
+
+% Inserción segura de gráficas (si aún no se ejecutó plot_metrics.py)
+\newcommand{\safegraphic}[3]{%
+  \IfFileExists{benchmarks/#1}{%
+    \includegraphics[width=#2,height=#3,keepaspectratio]{benchmarks/#1}%
+  }{%
+    \IfFileExists{../benchmarks/#1}{%
+      \includegraphics[width=#2,height=#3,keepaspectratio]{../benchmarks/#1}%
+    }{%
+      \IfFileExists{#1}{%
+        \includegraphics[width=#2,height=#3,keepaspectratio]{#1}%
+      }{%
+        \fbox{\parbox[c][2.8cm][c]{0.92\linewidth}{\centering\small\textbf{Imagen pendiente: \texttt{#1}}\\Ejecutar \texttt{python benchmarks/plot\_metrics.py} y recompilar.}}%
+      }%
+    }%
+  }%
+}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+
+\begin{document}
+
+% ======================================================================
+% ENCABEZADO ACADÉMICO (Compacto para respetar el límite de 5 páginas)
+% ======================================================================
+\begin{center}
+  {\footnotesize\textsc{Universidad Nacional del Altiplano (UNAP) -- Puno, Perú}}\\[-1pt]
+  {\footnotesize\textsc{Escuela Profesional de Ingeniería de Sistemas}}\\[4pt]
+  \rule{\textwidth}{1.1pt}\\[5pt]
+  {\Large\bfseries\color{navy} Procesamiento Paralelo de Comprobantes XML/SOAP mediante Arquitectura Master--Worker en Docker y Kubernetes}\\[4pt]
+  {\normalsize Joshua Gabriel Saraza Mamani \quad|\quad 28 de diciembre de 2026 \quad|\quad Repositorio: \texttt{proyecto-distribuido-k8s} (\texttt{GitHub: marhuaa})}\\[2pt]
+  \rule{\textwidth}{0.6pt}
+\end{center}
+
+\vspace{-2pt}
+\noindent\colorbox{softgray}{\parbox{\dimexpr\textwidth-2\fboxsep\relax}{%
+  \small\textbf{Resumen.} Se diseñó, contenerizó y desplegó una aplicación distribuida bajo el patrón paralelo Master--Worker en Python~3.11, RabbitMQ, Docker y Kubernetes (\emph{Kind}) para procesar en paralelo lotes deterministas de hasta $50\,000$ comprobantes XML/SOAP con cálculo exacto de IGV y validación criptográfica SHA-256 iterativa. La coordinación asíncrona emplea colas durables, mensajes persistentes, \emph{prefetch} unitario (\texttt{prefetch\_count=1}), confirmación manual (\texttt{basic\_ack}) y consolidación idempotente en el nodo Master con aritmética entera y reducción XOR de 64~bits. En igualdad de entorno Linux (\texttt{python:3.11-slim}), el procesamiento secuencial registró $23.9654\text{ s}$ ($2\,086.34\text{ docs/s}$) y el despliegue distribuido escaló de $23.7029\text{ s}$ ($P=1$) a $15.5716\text{ s}$ ($P=2$, $S_2=1.52\times$) y $8.3937\text{ s}$ en promedio ($P=4$, $S_4=2.82\times$, $E_4=70.6\%$, $5\,956.85\text{ docs/s}$). Todas las ejecuciones reprodujeron de manera exacta el \emph{checksum} de referencia (\texttt{0x8a686e91b1880590}) sin duplicados consolidados. Ante la eliminación controlada de un Pod Worker (\texttt{--grace-period=1}), el clúster se autorrecuperó con un \emph{overhead} adicional de solo $+0.19\text{ s}$ ($+2.27\%$).
+}}
+
+% ======================================================================
+% 1. INTRODUCCIÓN Y OBJETIVOS
+% ======================================================================
+\section{Introducción y Objetivos}
+
+El procesamiento por lotes de comprobantes electrónicos XML/SOAP exige simultanear parseo estructural, cálculos tributarios exactos y validación criptográfica intensiva en CPU. Ejecutar esta carga de forma secuencial limita el \emph{throughput} a un único hilo de ejecución y convierte cualquier fallo operativo en una pérdida del avance acumulado. Para resolver estas limitaciones se implementó un sistema distribuido reproducible que desacopla generación, procesamiento y consolidación mediante paso de mensajes asíncrono y orquestación declarativa en Kubernetes.
+
+\textbf{Objetivos específicos cumplidos:}
+\begin{itemize}
+  \item Empaquetar los servicios Master y Worker en imágenes Docker ligeras y reproducibles (\texttt{python:3.11-slim}), parametrizadas exclusivamente mediante variables de entorno.
+  \item Orquestar el despliegue, el descubrimiento DNS interno (\texttt{rabbitmq-service}) y el escalado horizontal dinámico ($P=1,2,4$) con manifiestos YAML declarativos, \emph{ConfigMaps} y límites explícitos de CPU/memoria.
+  \item Mantener exclusión mutua lógica, consistencia exacta y tolerancia a fallos de Pods Worker mediante confirmación manual, reencolamiento en RabbitMQ e idempotencia en la reducción.
+  \item Evaluar cuantitativamente el rendimiento paralelo ($T_p$, $S_p$, $E_p$ y \emph{throughput}) frente a una versión secuencial ejecutada bajo el mismo entorno Linux, analizando el \emph{overhead} de comunicación, el balanceo de carga y las anomalías de ejecución.
+\end{itemize}
+
+% ======================================================================
+% 2. ARQUITECTURA DEL SISTEMA EN KUBERNETES
+% ======================================================================
+\section{Arquitectura del Sistema en Kubernetes}
+
+El clúster local se desplegó sobre \textbf{Kind} (\emph{Kubernetes in Docker}) con nombre \texttt{proyecto-distribuido}, corriendo sobre Docker Desktop con backend WSL~2. La arquitectura separa la lógica en tres roles: un \textbf{Master} (ejecutado como Kubernetes \texttt{Job} de una sola corrida), un \textbf{broker RabbitMQ} (expuesto por un \texttt{Service} ClusterIP) y un conjunto escalable de \textbf{Workers} (gestionados por un \texttt{Deployment} con $P\in\{1,2,4\}$ réplicas). La Figura~\ref{fig:arch} ilustra el flujo de datos, configuración y recuperación automática.
+
+\begin{figure}[H]
+\centering
+\resizebox{0.97\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  box/.style={draw=navy!80, rounded corners=3pt, thick, align=center, fill=white, minimum height=1.0cm},
+  cfg/.style={draw=warnamber!90, dashed, rounded corners=3pt, thick, align=center, fill=warnamber!10, minimum height=0.72cm},
+  qbox/.style={draw=accent!85, rounded corners=2pt, semithick, align=center, fill=accent!10, minimum width=2.85cm, minimum height=0.62cm},
+  pod/.style={draw=okgreen!85, rounded corners=3pt, thick, align=center, fill=okgreen!8, minimum width=2.4cm, minimum height=0.68cm},
+  poddead/.style={draw=errred!85, dashed, rounded corners=3pt, thick, align=center, fill=errred!8, minimum width=2.4cm, minimum height=0.68cm},
+  arr/.style={-{Stealth[length=2.2mm,width=1.7mm]}, thick, color=navy!85},
+  darr/.style={-{Stealth[length=2mm,width=1.6mm]}, dashed, semithick, color=warnamber!90},
+  farr/.style={-{Stealth[length=2mm,width=1.6mm]}, dashed, thick, color=errred!85}
+]
+
+  % ConfigMaps arriba
+  \node[cfg, minimum width=3.3cm] (appcfg) at (3.2, 3.0) {\textbf{ConfigMap:} \texttt{app-config}\\{\scriptsize \texttt{TOTAL\_DOCS}, \texttt{BATCH\_SIZE}, \texttt{HASH\_ITER}}};
+  \node[cfg, minimum width=3.0cm] (rmqcfg) at (7.4, 3.0) {\textbf{ConfigMap:} \texttt{rabbitmq-config}\\{\scriptsize \texttt{loopback\_users.guest=false}}};
+
+  % Master Job
+  \node[box, fill=blue!8, minimum width=2.9cm, minimum height=2.1cm] (master) at (0.9, 0.55) {
+    \textbf{Master (\texttt{Job})}\\[-1pt]
+    {\scriptsize \texttt{master-job}}\\[2pt]
+    {\scriptsize 1. Particiona (200 chunks)}\\
+    {\scriptsize 2. Publica asíncrono}\\
+    {\scriptsize 3. Set \texttt{completed\_tasks}}\\
+    {\scriptsize 4. Reducción entera + XOR}
+  };
+
+  % RabbitMQ Broker + Colas internas
+  \node[qbox] (tq) at (5.3, 1.05) {\texttt{tasks\_queue} (durable)};
+  \node[qbox] (rq) at (5.3, 0.05) {\texttt{results\_queue} (durable)};
+  \node[above=0.06cm of tq, font=\sffamily\scriptsize\bfseries, color=navy] (rmqtitle) {RabbitMQ (\texttt{rabbitmq-service:5672})};
+  \begin{scope}[on background layer]
+    \node[draw=accent!90, rounded corners=4pt, thick, fill=blue!4, fit=(rmqtitle)(tq)(rq), inner sep=6pt] (rmqbox) {};
+  \end{scope}
+  \node[below=0.08cm of rmqbox, font=\sffamily\scriptsize, color=gray!80!black] (probe) {Sondas \texttt{tcpSocket:5672} $|$ UI: \texttt{15672}};
+
+  % Workers Deployment
+  \node[pod] (w1) at (10.1, 1.65) {\textbf{Worker Pod 1}\\[-1pt]{\scriptsize \texttt{prefetch=1}, \texttt{ack} manual}};
+  \node[pod] (w2) at (10.1, 0.85) {\textbf{Worker Pod 2}\\[-1pt]{\scriptsize parseo XML + SHA-256}};
+  \node[pod] (w3) at (10.1, 0.05) {\textbf{Worker Pod 3}\\[-1pt]{\scriptsize \texttt{proyecto-worker:1.0}}};
+  \node[poddead] (w4) at (10.1, -0.75) {\textbf{Worker Pod 4}\\[-1pt]{\scriptsize eliminado $\rightarrow$ reemplazo}};
+  \node[above=0.07cm of w1, font=\sffamily\scriptsize\bfseries, color=okgreen!75!black] (wtitle) {Deployment: \texttt{worker-deployment} ($P=1,2,4$)};
+  \begin{scope}[on background layer]
+    \node[draw=okgreen!80, dashed, rounded corners=4pt, thick, fill=green!3, fit=(wtitle)(w1)(w2)(w3)(w4), inner sep=6pt] (wbox) {};
+  \end{scope}
+
+  % Contenedor del clúster Kind
+  \begin{scope}[on background layer]
+    \node[draw=navy!60, rounded corners=6pt, thick, fill=softgray!70, fit=(appcfg)(rmqcfg)(master)(rmqbox)(probe)(wbox), inner sep=10pt, label={[anchor=north west,font=\sffamily\scriptsize\bfseries,color=navy]north west:Clúster Kubernetes local -- Kind (\texttt{proyecto-distribuido}) sobre Docker Desktop / WSL 2}] (k8s) {};
+  \end{scope}
+
+  % Operador kubectl abajo
+  \node[box, fill=white, draw=gray!70, minimum width=4.6cm, minimum height=0.68cm] (ops) at (5.5, -2.55) {
+    \textbf{Control Plane / \texttt{kubectl}} \quad {\scriptsize \texttt{scale --replicas=P} \textbar{} \texttt{delete pod}}
+  };
+
+  % Flechas ConfigMap
+  \draw[darr] (appcfg.south) -| ([xshift=0.35cm]master.north);
+  \draw[darr] (appcfg.south) -| ([xshift=0.8cm]wbox.north);
+  \draw[darr] (rmqcfg.south) -- ([xshift=1.9cm]rmqbox.north);
+
+  % Flechas de datos Master <-> RabbitMQ
+  \draw[arr] ([yshift=0.5cm]master.east) -- node[above,font=\sffamily\scriptsize]{\texttt{basic\_publish}} (tq.west);
+  \draw[arr] (rq.west) -- node[below,font=\sffamily\scriptsize]{\texttt{on\_result} + ACK} ([yshift=-0.5cm]master.east);
+
+  % Flechas RabbitMQ <-> Workers
+  \draw[arr] (tq.east) -- ++(0.65,0) |- node[pos=0.72,above,font=\sffamily\scriptsize]{\texttt{consume}} (w1.west);
+  \draw[arr] (tq.east) -- ++(0.65,0) |- (w2.west);
+  \draw[arr] (rq.east) ++(0,0.08) -- ++(0.45,0) |- (w3.west);
+  \draw[arr] (w4.west) -- ++(-0.85,0) |- node[pos=0.22,below,font=\sffamily\scriptsize]{resultado + \texttt{basic\_ack}} ([yshift=-0.1cm]rq.east);
+
+  % Flechas control plane
+  \draw[farr] (ops.east) -| node[pos=0.7,right,font=\sffamily\scriptsize,align=left]{recrea Pod\\(ReplicaSet)} (w4.south);
+  \draw[darr, color=gray!80!black] (ops.west) -| ([xshift=-0.4cm]master.south);
+
+\end{tikzpicture}%
+}
+\caption{Arquitectura Master--Worker contenerizada y orquestada en Kubernetes (\emph{Kind}), con descubrimiento vía \texttt{rabbitmq-service}, desacoplamiento por \texttt{ConfigMap} y autorrecuperación de réplicas Worker.}
+\label{fig:arch}
+\end{figure}
+
+El flujo operativo evita la dependencia de direcciones IP estáticas: tanto el Master como los Workers resuelven el broker mediante el nombre DNS interno \texttt{rabbitmq-service} en el puerto \texttt{5672}. Las imágenes locales \texttt{proyecto-master:1.0} y \texttt{proyecto-worker:1.0} se cargaron directamente en el nodo de Kind con \texttt{kind load docker-image}, configurando \texttt{imagePullPolicy: Never} en los manifiestos para eliminar descargas externas y asegurar arranques rápidos durante la recuperación de fallos.
+
+% ======================================================================
+% 3. IMPLEMENTACIÓN Y CONTENERIZACIÓN
+% ======================================================================
+\section{Implementación, Carga de Trabajo y Contenerización}
+
+\subsection{Carga determinista XML/SOAP y particionado por bloques}
+El módulo compartido \texttt{common/processor.py} genera de forma determinista cada comprobante XML/SOAP a partir de su identificador y una semilla fija (\texttt{seed\_base + doc\_id}, con \texttt{seed\_base=42}), incluyendo RUC, moneda (\texttt{PEN} si $\text{doc\_id} \bmod 3 \neq 0$, \texttt{USD} en caso contrario) y subtotal en centavos enteros ($1\,000$ a $500\,000$). Cada Worker parsea el XML con \texttt{xml.etree.ElementTree}, calcula el IGV del $18\%$ mediante división entera ($\lfloor \text{subtotal} \times 18 / 100 \rfloor$) y ejecuta \texttt{HASH\_ITERATIONS} rondas de \texttt{SHA-256} para simular firma/validación criptográfica con carga real de CPU.
+
+Para reducir la sobrecarga de red frente a enviar $50\,000$ mensajes individuales, el Master particiona el lote en \textbf{bloques (\emph{chunks})} definidos por \texttt{BATCH\_SIZE=250}, generando exactamente $200$ tareas independientes (\texttt{start\_id}--\texttt{end\_id}). Cada Worker genera localmente los XML de su rango y devuelve un único mensaje consolidado parcial por tarea.
+
+\subsection{Optimización de imágenes Docker y manifiestos Kubernetes}
+Los \texttt{Dockerfile} de Master y Worker parten de \texttt{python:3.11-slim}, fijan \texttt{PYTHONUNBUFFERED=1} para observabilidad inmediata en \texttt{kubectl logs} e instalan \texttt{pika==1.3.2} con \texttt{--no-cache-dir}. El Master no empaqueta \texttt{common/}, reduciendo su superficie y tamaño. Toda la configuración de ejecución reside en \texttt{k8s/configmap.yaml} (List.~\ref{lst:cm}) y la asignación de recursos se resume en la Tabla~\ref{tab:res}.
+
+\begin{minipage}[t]{0.47\textwidth}
+\vspace{0pt}
+\begin{lstlisting}[style=compactcode,caption={Extracto de \texttt{k8s/configmap.yaml} (configuración principal).},label={lst:cm}]
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  RABBITMQ_HOST: "rabbitmq-service"
+  TASKS_QUEUE: "tasks_queue"
+  RESULTS_QUEUE: "results_queue"
+  TOTAL_DOCS: "50000"
+  BATCH_SIZE: "250"
+  HASH_ITERATIONS: "1000"
+\end{lstlisting}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.50\textwidth}
+\vspace{0pt}
+\centering
+\captionof{table}{Especificaciones de recursos y sondas en \texttt{/k8s}.}
+\label{tab:res}
+\scriptsize
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Componente (Objeto)} & \textbf{Imagen} & \textbf{CPU req/lim} & \textbf{RAM req/lim} \\
+\midrule
+RabbitMQ (\texttt{Deployment}) & \texttt{rabbitmq:3-mgmt-alpine} & 200m / 1000m & 256Mi / 512Mi \\
+Worker (\texttt{Deployment})   & \texttt{proyecto-worker:1.0}    & 250m / 1000m & 128Mi / 256Mi \\
+Master (\texttt{Job})          & \texttt{proyecto-master:1.0}    & 100m / 500m  & 128Mi / 256Mi \\
+\bottomrule
+\end{tabular}
+\vspace{3pt}
+\raggedright\scriptsize\textit{Nota:} El Worker fija \texttt{requests: 250m} para permitir agendar 4 réplicas bajo cuotas ajustadas de WSL~2, con \texttt{limits: 1000m} (hasta 1 núcleo virtual por Pod). RabbitMQ usa sondas \texttt{tcpSocket:5672} para evitar sobrecarga de CPU durante las pruebas.
+\end{minipage}
+
+% ======================================================================
+% 4. SINCRONIZACIÓN, CORRECTITUD Y TOLERANCIA A FALLOS
+% ======================================================================
+\section{Mecanismos de Sincronización, Correctitud y Tolerancia a Fallos}
+
+La arquitectura combina cuatro mecanismos complementarios para prevenir condiciones de carrera, pérdida de datos y contabilización duplicada:
+
+\begin{enumerate}
+  \item \textbf{Comunicación asíncrona, persistencia y balanceo justo.} Ambas colas (\texttt{tasks\_queue} y \texttt{results\_queue}) se declaran como durables (\texttt{durable=True}) y los mensajes se publican como persistentes (\texttt{delivery\_mode=2}). En cada Worker se configura \texttt{channel.basic\_qos(prefetch\_count=1)}, obligando a RabbitMQ a despachar una sola tarea pendiente por consumidor activo. Esto evita que un nodo lento acumule trabajo en cola y favorece un reparto equitativo dinámico entre réplicas.
+  \item \textbf{Aritmética exacta y reducción independiente del orden.} Los importes monetarios se acumulan en \textbf{centavos enteros} (\texttt{int}) y solo se dividen entre $100$ al imprimir el resumen final, eliminando errores de redondeo de punto flotante. Adicionalmente, cada comprobante produce un identificador de $64$~bits (primeros 8~bytes de su SHA-256 final) reducido mediante XOR ($\oplus$). Al ser la suma entera y la operación XOR conmutativas y asociativas, el resultado global coincide exactamente sin importar el orden en que los Workers completen los bloques. La reducción ocurre en un único hilo consumidor del Master, proporcionando exclusión mutua lógica sobre los acumuladores sin necesidad de bloqueos compartidos.
+  \item \textbf{Confirmación manual (\texttt{manual ack}) e idempotencia.} Los Workers consumen con \texttt{auto\_ack=False} y ejecutan \texttt{basic\_ack} únicamente \emph{después} de publicar el resultado en \texttt{results\_queue}. Si un Pod muere mientras procesa un bloque, la conexión TCP AMQP se interrumpe y RabbitMQ reencola automáticamente la tarea para otro Worker. Para cubrir la ventana crítica entre \texttt{basic\_publish} del resultado y \texttt{basic\_ack} de la tarea (semántica \emph{at-least-once}), el Master mantiene un conjunto en memoria \texttt{completed\_tasks} con los \texttt{task\_id} ya agregados: cualquier mensaje duplicado se descarta, incrementa \texttt{duplicates\_ignored} y recibe \texttt{basic\_ack} para limpiar la cola.
+  \item \textbf{Autorrecuperación de Pods en Kubernetes.} Al ejecutarse como \texttt{Deployment}, el controlador ReplicaSet monitorea continuamente el estado deseado ($P$ réplicas). Ante un \texttt{kubectl delete pod}, Kubernetes programa un Pod de reemplazo que reutiliza la imagen local, se reconecta con bucle de reintentos a \texttt{rabbitmq-service} y retoma las tareas pendientes o reencoladas. \emph{Limitación conocida:} la tolerancia a fallos cubre caídas de Pods Worker; el Master (\texttt{backoffLimit: 0}) y el broker (\texttt{replicas: 1}) mantienen estado en memoria o nodo único y no cuentan con alta disponibilidad en esta versión.
+\end{enumerate}
+
+% ======================================================================
+% 5. METODOLOGÍA EXPERIMENTAL Y ENTORNO DE PRUEBAS
+% ======================================================================
+\section{Metodología Experimental y Entorno de Pruebas}
+
+Todas las pruebas se ejecutaron en el mismo equipo anfitrión cuyas especificaciones se detallan en la Tabla~\ref{tab:env}. Antes de lanzar cada corrida del \texttt{master-job}, se verificó que \texttt{rabbitmq-deployment} y \texttt{worker-deployment} estuvieran en estado \texttt{Ready}; el Master limpia ambas colas al iniciar (\texttt{queue\_purge}) para evitar mensajes residuales entre ensayos.
+
+\begin{table}[H]
+\centering
+\caption{Entorno de ejecución y pila tecnológica empleada en las pruebas.}
+\label{tab:env}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}l X l X@{}}
+\toprule
+\textbf{Componente} & \textbf{Detalle} & \textbf{Componente} & \textbf{Detalle} \\
+\midrule
+Equipo anfitrión & ASUS TUF 15, Intel Core i5-11400H, 16\,GB DDR4 & Orquestador & Kind (\texttt{proyecto-distribuido}) + \texttt{kubectl} \\
+Sistema operativo & Windows 11 con backend WSL~2 & Imágenes base & \texttt{python:3.11-slim}, \texttt{rabbitmq:3-management-alpine} \\
+Motor contenedores & Docker Desktop (Linux containers) & Librería mensajería & \texttt{pika==1.3.2} (protocolo AMQP 0-9-1) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Calibración preliminar y homogeneización del entorno base}
+Una serie exploratoria inicial con $20\,000$ comprobantes (\texttt{BATCH\_SIZE=200}, \texttt{HASH\_ITERATIONS=200}) evidenció dos aspectos metodológicos importantes (Tabla~\ref{tab:prelim}): primero, ejecutar la referencia secuencial de forma nativa en Windows produjo $13.6135\text{ s}$ frente a solo $2.2344\text{ s}$ para $P=1$ en Docker Linux ($\sim 6.09\times$ más rápido con el mismo \emph{checksum} \texttt{0x2c8c0cd1a5cada93}), atribuible probablemente a diferencias entre binarios compilados de Python/OpenSSL para SHA-256 y gestión energética del sistema anfitrión; segundo, con $P=2$ el tiempo bajó a $1.3206\text{ s}$ ($S_2=1.69\times$, $E_2=84.6\%$), dejando un margen demasiado corto para observar escalado a $P=4$ y ejecutar caídas de Pods en vivo. En consecuencia, las pruebas formales se estandarizaron en \textbf{$50\,000$ comprobantes}, \texttt{BATCH\_SIZE=250} ($200$ tareas) y \texttt{HASH\_ITERATIONS=1000}, ejecutando el baseline secuencial \emph{dentro de la misma imagen Docker Linux} con \texttt{--cpus="1.0"}.
+
+\begin{table}[H]
+\centering
+\caption{Resultados preliminares de calibración ($20\,000$ comprobantes, \texttt{BATCH\_SIZE=200}, \texttt{HASH\_ITERATIONS=200}).}
+\label{tab:prelim}
+\scriptsize
+\begin{tabular}{@{}lcccc l@{}}
+\toprule
+\textbf{Configuración} & \textbf{$T_p$ (s)} & \textbf{Throughput (docs/s)} & \textbf{$S_p$ vs $T_1$} & \textbf{$E_p$ (\%)} & \textbf{Checksum / Reparto} \\
+\midrule
+Secuencial (Windows host)    & 13.6135 & 1\,469.13  & ---      & ---    & \texttt{0x2c8c0cd1a5cada93} (1 hilo) \\
+Distribuido Docker ($P=1$)   & 2.2344  & 8\,951.12  & 1.00$\times$ & 100.0\% & \texttt{0x2c8c0cd1a5cada93} (100) \\
+Distribuido Docker ($P=2$)   & 1.3206  & 15\,144.92 & 1.69$\times$ & 84.6\%  & \texttt{0x2c8c0cd1a5cada93} (51 / 49) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ======================================================================
+% 6. RESULTADOS DE DESEMPEÑO Y VALIDACIÓN DE CORRECTITUD
+% ======================================================================
+\section{Resultados de Desempeño y Validación de Correctitud}
+
+La Tabla~\ref{tab:main} concentra todas las ejecuciones formales sobre $50\,000$ comprobantes XML/SOAP. El \emph{speedup} estándar se calcula como $S_p = T_1 / T_p$ tomando $T_1=23.7029\text{ s}$ (también se reporta la razón frente al secuencial en Docker $T_{\text{seq}}=23.9654\text{ s}$), y la eficiencia como $E_p = (S_p / P)\times 100\%$.
+
+\begin{table}[H]
+\centering
+\caption{Métricas de desempeño y correctitud ($50\,000$ comprobantes, \texttt{BATCH\_SIZE=250}, \texttt{HASH\_ITERATIONS=1000}).}
+\label{tab:main}
+\scriptsize
+\begin{tabular}{@{}l c c c c c l@{}}
+\toprule
+\textbf{Escenario} & \textbf{$T_p$ (s)} & \textbf{$S_p$ ($T_1/T_p$)} & \textbf{$S_p$ ($T_{\text{seq}}/T_p$)} & \textbf{$E_p$ (\%)} & \textbf{Throughput} & \textbf{Reparto (\texttt{worker\_distribution})} \\
+\midrule
+Secuencial (Docker, 1 CPU)             & 23.9654 & ---          & 1.00$\times$ & ---     & 2\,086.34 & 1 proceso local \\
+Distribuido ($P=1$)                    & 23.7029 & 1.00$\times$ & 1.01$\times$ & 100.0\% & 2\,109.45 & \texttt{200} (\texttt{wwd65}) \\
+Distribuido ($P=2$, balanceada)        & 15.5716 & 1.52$\times$ & 1.54$\times$ & 76.1\%  & 3\,210.97 & \texttt{100 / 100} (\texttt{wwd65, rzbwg}) \\
+Distribuido ($P=2$, anómala)$^\ast$    & 25.5536 & 0.93$\times$ & 0.94$\times$ & 46.4\%  & 1\,956.67 & \texttt{18 / 182} (\texttt{wwd65, 5cqvw}) \\
+Distribuido ($P=4$, corrida 1)         & 8.3275  & 2.85$\times$ & 2.88$\times$ & 71.2\%  & 6\,004.20 & \texttt{50 / 51 / 49 / 50} \\
+Distribuido ($P=4$, corrida 2)         & 8.4599  & 2.80$\times$ & 2.83$\times$ & 70.0\%  & 5\,910.20 & \texttt{49 / 51 / 51 / 49} \\
+\textbf{Distribuido ($P=4$, promedio)} & \textbf{8.3937} & \textbf{2.82$\times$} & \textbf{2.86$\times$} & \textbf{70.6\%} & \textbf{5\,956.85} & $\sim$49--51 tareas/Pod \\
+\midrule
+$P=4$ caída (\texttt{--grace-period=1})      & 8.5843 & 2.76$\times$ & 2.79$\times$ & 69.0\% & 5\,824.61 & \texttt{15} (caído) / \texttt{38} (nuevo) / \texttt{48/49/50} \\
+$P=4$ caída (\texttt{--grace-period=0 --force}) & 8.6286 & 2.75$\times$ & 2.78$\times$ & 68.7\% & 5\,794.71 & \texttt{49 / 50 / 48 / 49 / 4} \\
+\bottomrule
+\end{tabular}
+\vspace{2pt}
+\raggedright\scriptsize $^\ast$Excluida del promedio de escalado; analizada en la Sección~\ref{sec:straggler}. \textbf{Verificación de correctitud global (idéntica en las 8 ejecuciones):} \texttt{total\_docs=50000}, \texttt{total\_pen=98\,972\,744.06}, \texttt{total\_usd=49\,547\,931.20}, \texttt{total\_igv=22\,655\,488.94}, \texttt{duplicates\_ignored=0}, \texttt{xor\_checksum=0x8a686e91b1880590}.
+\end{table}
+
+\begin{figure}[H]
+\centering
+\safegraphic{metricas_rendimiento.png}{0.96\textwidth}{9.1cm}
+\caption{Comparativa de tiempo de ejecución ($T_p$), \emph{speedup} ($S_p$), eficiencia paralela ($E_p$) y \emph{throughput} para $P\in\{1,2,4\}$. Se incluye la referencia secuencial en Docker ($23.97\text{ s}$), la corrida anómala de $P=2$ (\texttt{18/182}) y la caída controlada de $P=4$ (\texttt{--grace-period=1}).}
+\label{fig:metrics}
+\end{figure}
+
+\subsection{Análisis de escalamiento, overhead y Ley de Amdahl}
+Una vez igualado el entorno Linux, el tiempo secuencial ($23.9654\text{ s}$) y el distribuido con una sola réplica ($23.7029\text{ s}$) difieren en solo $0.2625\text{ s}$ ($\sim 1.1\%$). Esta mínima brecha refleja tanto variación natural entre corridas (frecuencia \emph{turbo} y procesos de fondo en WSL~2) como el ligero solapamiento entre la publicación asíncrona en el Master y el procesamiento en el Worker; demuestra además que el \emph{overhead} de mensajería resulta despreciable frente a la carga SHA-256 por bloque ($200$ bloques de $\sim 0.119\text{ s}$ cada uno).
+
+Al escalar a $P=4$, el tiempo promedio desciende a $8.3937\text{ s}$, alcanzando un \emph{speedup} de $2.82\times$ (respecto a $T_1$) y una eficiencia del $70.6\%$, elevando el \emph{throughput} de $2\,109.45$ a $5\,956.85\text{ docs/s}$. Ajustando la Ley de Amdahl al rendimiento medido en $P=4$:
+\begin{equation}
+  S(P) = \frac{1}{f + \dfrac{1 - f}{P}} \quad \Longrightarrow \quad
+  f = \frac{\frac{1}{S_4} - \frac{1}{4}}{1 - \frac{1}{4}}
+    = \frac{0.3541 - 0.2500}{0.7500} \approx 0.139 \;\; (13.9\%)
+\end{equation}
+Tomando $T_{\text{seq}}$ como referencia ($S_4=2.86\times$), la fracción serial efectiva se ubica en torno al $13.4\%$, lo que sugiere un techo teórico asintótico cercano a $1/0.139 \approx 7.20\times$ incluso con un número muy grande de réplicas. Esta fracción no paralelizable agrupa la publicación y serialización JSON en RabbitMQ, la reducción en el único proceso Master, el enrutamiento virtual de red dentro de Kind y la contención compartida de CPU/caché en el nodo WSL~2.
+
+Resulta notable la asimetría entre los dos pasos de escalado: de $P=1$ a $P=2$ (corrida balanceada) la aceleración fue de $1.52\times$ (equivalente a una fracción serial aparente de $\sim 31.4\%$), mientras que de $P=2$ a $P=4$ el tiempo se redujo de $15.5716\text{ s}$ a $8.3275$--$8.4599\text{ s}$, es decir, una mejora de \textbf{$1.84\times$ a $1.87\times$} muy cercana al ideal de duplicación. Esto probablemente obedece a la caída de frecuencia \emph{turbo} sostenida al ocupar múltiples núcleos, o a contención puntual del entorno anfitrión durante la medición de $P=2$.
+
+\subsection{Análisis del caso atípico en $P=2$ (desbalanceo severo)}
+\label{sec:straggler}
+Una segunda medición con $P=2$ arrojó $25.5536\text{ s}$ ($1\,956.67\text{ docs/s}$), un \textbf{$7.8\%$ más lenta que $P=1$} y \textbf{$64.1\%$ más lenta que la corrida balanceada de $P=2$}. El reparto registrado (\texttt{wwd65}: $18$ tareas, $9.0\%$; \texttt{5cqvw}: $182$ tareas, $91.0\%$) revela un caso clásico de \emph{straggler} o retiro temprano de capacidad: además de absorber casi todo el lote, \texttt{5cqvw} promedió $0.1404\text{ s/tarea}$ frente a $0.1185\text{ s/tarea}$ en $P=1$ ($\sim 18.5\%$ más lento). Las causas más probables son una contención transitoria de CPU en WSL~2/Docker (por ejemplo, solapamiento con procesos del sistema o pruebas concurrentes) o una desconexión/pausa prolongada del canal AMQP en \texttt{wwd65} tras las primeras 18 tareas. Este hallazgo confirma que, aun usando \texttt{prefetch\_count=1}, el \emph{speedup} paralelo cae por debajo de $1\times$ si uno de los nodos pierde rendimiento efectivo o abandona el consumo sin ser sustituido a tiempo.
+
+% ======================================================================
+% 7. TOLERANCIA A FALLOS Y BALANCEO DE CARGA
+% ======================================================================
+\section{Validación de Tolerancia a Fallos y Balanceo de Carga}
+
+La Figura~\ref{fig:fault} contrasta la distribución de las $200$ tareas en ejecución normal ($P=4$, corrida 1) frente a la caída controlada con \texttt{--grace-period=1}. En operación normal, \texttt{prefetch\_count=1} produjo un reparto prácticamente simétrico (\texttt{50/51/49/50} en corrida 1 y \texttt{49/51/51/49} en corrida 2, desviación máxima de $\pm 1$ tarea).
+
+\begin{figure}[H]
+\centering
+\safegraphic{balanceo_y_fallos.png}{0.95\textwidth}{5.6cm}
+\caption{Balanceo de las $200$ tareas entre Pods Worker ($P=4$) en ejecución normal ($8.33\text{ s}$) frente a la prueba con caída controlada en caliente (\texttt{--grace-period=1}, $8.58\text{ s}$), evidenciando la absorción de carga por el Pod de reemplazo (\texttt{cp82k}).}
+\label{fig:fault}
+\end{figure}
+
+Durante las pruebas de tolerancia a fallos se compararon dos modos de eliminación en caliente de un Pod Worker:
+
+\begin{itemize}
+  \item \textbf{Eliminación forzada (\texttt{kubectl delete pod \$pod --grace-period=0 --force}):} El API Server borró el objeto \texttt{rm57r} inmediatamente y advirtió que el contenedor podía seguir ejecutándose en el clúster sin confirmación de parada. Como resultado, \texttt{rm57r} completó $50$ tareas antes de detenerse mientras el reemplazo \texttt{m4sx5} levantaba en paralelo (estado \texttt{Running} con \texttt{AGE: 6s}) y procesaba $4$ tareas. Aunque se comprobó la participación de 5 Pods distintos y el \emph{checksum} exacto en $8.6286\text{ s}$ ($+0.23\text{ s}$, $+2.80\%$ sobre el promedio de $P=4$), el corte temprano no resultó visualmente evidente.
+  \item \textbf{Eliminación controlada (\texttt{kubectl delete pod \$pod --grace-period=1}):} Lanzada $2\text{ s}$ después de aplicar el \texttt{master-job}, el kubelet envió \texttt{SIGTERM} y, tras $1\text{ s}$, detuvo con \texttt{SIGKILL} al Pod \texttt{m4sx5}, que solo alcanzó a procesar \textbf{$15$ tareas ($7.5\%$)}. Kubernetes levantó el reemplazo \texttt{cp82k}, que absorbió \textbf{$38$ tareas ($19.0\%$)}, mientras los tres sobrevivientes procesaron $48$, $49$ y $50$ tareas ($15+38+48+49+50=200$). El tiempo total fue $8.5843\text{ s}$: un \emph{overhead} de recuperación de apenas \textbf{$+0.19\text{ s}$ ($+2.27\%$)} frente al promedio normal ($8.3937\text{ s}$) y \textbf{$+0.26\text{ s}$ ($+3.08\%$)} respecto a la mejor corrida ($8.3275\text{ s}$).
+\end{itemize}
+
+En ambos escenarios \texttt{duplicates\_ignored} permaneció en $0$, lo cual es consistente con el flujo implementado: cuando un Pod muere mientras procesa SHA-256 (la casi totalidad de los $\sim 0.12\text{ s}$ por bloque), aún no ha publicado en \texttt{results\_queue}, de modo que RabbitMQ simplemente reencola la tarea sin generar duplicados. El contador del Master únicamente se incrementaría si el corte ocurriera en la breve ventana posterior a \texttt{basic\_publish} y previa a \texttt{basic\_ack}.
+
+% ======================================================================
+% 8. CONCLUSIONES Y TRABAJO FUTURO
+% ======================================================================
+\section{Conclusiones y Trabajo Futuro}
+
+\begin{enumerate}
+  \item \textbf{Correctitud verificada y desacoplamiento reproducible.} La combinación de generación determinista, aritmética en centavos enteros, reducción XOR de 64~bits, confirmación manual e idempotencia permitió reproducir exactamente \texttt{0x8a686e91b1880590} y los totales monetarios en las 8 ejecuciones formales, sin pérdidas ni duplicados consolidados.
+  \item \textbf{Escalabilidad horizontal y cuellos de botella.} En un entorno homogéneo Linux, el escalado de $P=1$ a $P=4$ redujo el tiempo de $23.7029\text{ s}$ a $8.3937\text{ s}$ ($S_4=2.82\times$, $E_4=70.6\%$, $5\,956.85\text{ docs/s}$). Según la Ley de Amdahl, la fracción serial efectiva ronda el $13.9\%$, impuesta principalmente por el paso de mensajes JSON en RabbitMQ, la reducción centralizada en el Master y la contención compartida de CPU en un único nodo virtual WSL~2.
+  \item \textbf{Necesidad de entornos base homogéneos y monitoreo de anomalías.} La discrepancia inicial entre Windows nativo ($13.61\text{ s}$) y Docker Linux ($2.23\text{ s}$) demostró que toda comparativa secuencial vs.\ distribuida debe ejecutarse en la misma plataforma base. Asimismo, la corrida atípica de $P=2$ (\texttt{18/182}, $25.55\text{ s}$) evidenció cómo un \emph{straggler} o contención temporal puede anular el \emph{speedup} si no se supervisan métricas por Pod.
+  \item \textbf{Tolerancia a fallos de bajo impacto.} La orquestación en Kubernetes junto con \texttt{imagePullPolicy: Never} y RabbitMQ permitió absorber la caída de un Worker en caliente con solo $+2.27\%$ de tiempo adicional. Además, se comprobó la importancia técnica de \texttt{--grace-period=1} frente a \texttt{--grace-period=0 --force} al simular caídas reales en pruebas de laboratorio.
+\end{enumerate}
+
+\textbf{Trabajo futuro:} (i) desplegar un clúster multinodo real para eliminar la contención de CPU compartida; (ii) añadir un manejador explícito de \texttt{SIGTERM} en Python y sondas de \emph{liveness} en los Workers; (iii) incorporar autoescalado horizontal (HPA) basado en la profundidad de \texttt{tasks\_queue}; y (iv) replicar RabbitMQ en modo \emph{quorum queues} y persistir el estado \texttt{completed\_tasks} del Master en almacenamiento externo para eliminar los puntos únicos de fallo.
+
+% ======================================================================
+% REFERENCIAS
+% ======================================================================
+\renewcommand{\refname}{\large\bfseries\color{navy} Referencias}
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}
+\footnotesize
+\bibitem{amdahl} G. M. Amdahl, ``Validity of the single processor approach to achieving large scale computing capabilities,'' en \emph{Proc. AFIPS Spring Joint Computer Conference}, pp.~483--485, 1967.
+\bibitem{k8s} Cloud Native Computing Foundation, \emph{Kubernetes Documentation: Workloads, Deployments, Jobs and ConfigMaps}. Disponible en: \url{https://kubernetes.io/docs/}.
+\bibitem{kind} Kubernetes SIGs, \emph{kind -- Kubernetes IN Docker}. Disponible en: \url{https://kind.sigs.k8s.io/}.
+\bibitem{rmq} RabbitMQ Team, \emph{Consumer Acknowledgements and Publisher Confirms}. Disponible en: \url{https://www.rabbitmq.com/docs/confirms}.
+\bibitem{docker} Docker Inc., \emph{Docker Desktop WSL 2 Backend and Dockerfile Best Practices}. Disponible en: \url{https://docs.docker.com/}.
+\end{thebibliography}
+
+\end{document}

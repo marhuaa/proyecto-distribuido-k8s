@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  RABBITMQ_HOST: "rabbitmq-service"
+  TASKS_QUEUE: "tasks_queue"
+  RESULTS_QUEUE: "results_queue"
+  TOTAL_DOCS: "50000"
+  BATCH_SIZE: "250"
+  HASH_ITERATIONS: "1000"

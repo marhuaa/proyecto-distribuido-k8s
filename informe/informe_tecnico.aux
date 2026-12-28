@@ -1,0 +1,45 @@
+\relax 
+\providecommand \babel@aux [2]{\global \let \babel@toc \@gobbletwo }
+\@nameuse{bbl@beforestart}
+\catcode `"\active 
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\babel@aux{spanish}{}
+\@writefile{toc}{\contentsline {section}{\numberline {1}Introducción y Objetivos}{1}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {2}Arquitectura del Sistema en Kubernetes}{1}{section.2}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {1}{\ignorespaces Arquitectura Master--Worker contenerizada y orquestada en Kubernetes (\emph  {Kind}), con descubrimiento vía \texttt  {rabbitmq-service}, desacoplamiento por \texttt  {ConfigMap} y autorrecuperación de réplicas Worker.}}{2}{figure.caption.1}\protected@file@percent }
+\providecommand*\caption@xref[2]{\@setref\relax\@undefined{#1}}
+\newlabel{fig:arch}{{1}{2}{Arquitectura Master--Worker contenerizada y orquestada en Kubernetes (\emph {Kind}), con descubrimiento vía \texttt {rabbitmq-service}, desacoplamiento por \texttt {ConfigMap} y autorrecuperación de réplicas Worker}{figure.caption.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {3}Implementación, Carga de Trabajo y Contenerización}{2}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.1}Carga determinista XML/SOAP y particionado por bloques}{2}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {3.2}Optimización de imágenes Docker y manifiestos Kubernetes}{2}{subsection.3.2}\protected@file@percent }
+\newlabel{lst:cm}{{1}{2}{Extracto de \texttt {k8s/configmap.yaml} (configuración principal)}{lstlisting.1}{}}
+\@writefile{lol}{\contentsline {lstlisting}{\numberline {1}{\ignorespaces Extracto de \texttt  {k8s/configmap.yaml} (configuración principal).}}{2}{lstlisting.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {1}{\ignorespaces Especificaciones de recursos y sondas en \texttt  {/k8s}.}}{2}{table.1}\protected@file@percent }
+\newlabel{tab:res}{{1}{2}{Especificaciones de recursos y sondas en \texttt {/k8s}}{table.1}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {4}Mecanismos de Sincronización, Correctitud y Tolerancia a Fallos}{3}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {5}Metodología Experimental y Entorno de Pruebas}{3}{section.5}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {2}{\ignorespaces Entorno de ejecución y pila tecnológica empleada en las pruebas.}}{3}{table.caption.2}\protected@file@percent }
+\newlabel{tab:env}{{2}{3}{Entorno de ejecución y pila tecnológica empleada en las pruebas}{table.caption.2}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {5.1}Calibración preliminar y homogeneización del entorno base}{3}{subsection.5.1}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {3}{\ignorespaces Resultados preliminares de calibración ($20\,000$ comprobantes, \texttt  {BATCH\_SIZE=200}, \texttt  {HASH\_ITERATIONS=200}).}}{3}{table.caption.3}\protected@file@percent }
+\newlabel{tab:prelim}{{3}{3}{Resultados preliminares de calibración ($20\,000$ comprobantes, \texttt {BATCH\_SIZE=200}, \texttt {HASH\_ITERATIONS=200})}{table.caption.3}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {6}Resultados de Desempeño y Validación de Correctitud}{4}{section.6}\protected@file@percent }
+\@writefile{lot}{\contentsline {table}{\numberline {4}{\ignorespaces Métricas de desempeño y correctitud ($50\,000$ comprobantes, \texttt  {BATCH\_SIZE=250}, \texttt  {HASH\_ITERATIONS=1000}).}}{4}{table.caption.4}\protected@file@percent }
+\newlabel{tab:main}{{4}{4}{Métricas de desempeño y correctitud ($50\,000$ comprobantes, \texttt {BATCH\_SIZE=250}, \texttt {HASH\_ITERATIONS=1000})}{table.caption.4}{}}
+\@writefile{lof}{\contentsline {figure}{\numberline {2}{\ignorespaces Comparativa de tiempo de ejecución ($T_p$), \emph  {speedup} ($S_p$), eficiencia paralela ($E_p$) y \emph  {throughput} para $P\in \{1,2,4\}$. Se incluye la referencia secuencial en Docker ($23.97\text  { s}$), la corrida anómala de $P=2$ (\texttt  {18/182}) y la caída controlada de $P=4$ (\texttt  {--grace-period=1}).}}{4}{figure.caption.5}\protected@file@percent }
+\newlabel{fig:metrics}{{2}{4}{Comparativa de tiempo de ejecución ($T_p$), \emph {speedup} ($S_p$), eficiencia paralela ($E_p$) y \emph {throughput} para $P\in \{1,2,4\}$. Se incluye la referencia secuencial en Docker ($23.97\text { s}$), la corrida anómala de $P=2$ (\texttt {18/182}) y la caída controlada de $P=4$ (\texttt {--grace-period=1})}{figure.caption.5}{}}
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.1}Análisis de escalamiento, overhead y Ley de Amdahl}{4}{subsection.6.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {6.2}Análisis del caso atípico en $P=2$ (desbalanceo severo)}{5}{subsection.6.2}\protected@file@percent }
+\newlabel{sec:straggler}{{6.2}{5}{Análisis del caso atípico en $P=2$ (desbalanceo severo)}{subsection.6.2}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {7}Validación de Tolerancia a Fallos y Balanceo de Carga}{5}{section.7}\protected@file@percent }
+\@writefile{lof}{\contentsline {figure}{\numberline {3}{\ignorespaces Balanceo de las $200$ tareas entre Pods Worker ($P=4$) en ejecución normal ($8.33\text  { s}$) frente a la prueba con caída controlada en caliente (\texttt  {--grace-period=1}, $8.58\text  { s}$), evidenciando la absorción de carga por el Pod de reemplazo (\texttt  {cp82k}).}}{5}{figure.caption.6}\protected@file@percent }
+\newlabel{fig:fault}{{3}{5}{Balanceo de las $200$ tareas entre Pods Worker ($P=4$) en ejecución normal ($8.33\text { s}$) frente a la prueba con caída controlada en caliente (\texttt {--grace-period=1}, $8.58\text { s}$), evidenciando la absorción de carga por el Pod de reemplazo (\texttt {cp82k})}{figure.caption.6}{}}
+\@writefile{toc}{\contentsline {section}{\numberline {8}Conclusiones y Trabajo Futuro}{5}{section.8}\protected@file@percent }
+\bibcite{amdahl}{1}
+\bibcite{k8s}{2}
+\bibcite{kind}{3}
+\bibcite{rmq}{4}
+\bibcite{docker}{5}
+\gdef \@abspage@last{6}

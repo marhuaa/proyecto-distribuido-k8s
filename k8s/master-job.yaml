@@ -1,0 +1,28 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: master-job
+  labels:
+    app: master
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app: master
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: master
+          image: proyecto-master:1.0
+          imagePullPolicy: Never
+          envFrom:
+            - configMapRef:
+                name: app-config
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
